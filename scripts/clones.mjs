@@ -589,6 +589,8 @@ function withConfigSource(discovered, configArgs, run) {
 }
 
 export function review({ cwd = process.cwd(), base: requested } = {}) {
+  // Checked up front, so a bad value fails even a review that runs no jscpd.
+  jscpdTimeout();
   const root = tryGit(cwd, "rev-parse", "--show-toplevel");
   if (!root) throw new Failure("Not inside a git repository.");
 

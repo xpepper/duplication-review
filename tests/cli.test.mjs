@@ -436,6 +436,8 @@ test("a jscpd run that times out twice fails with a message that names the overr
   assert.match(stderr, /jscpd/);
   assert.match(stderr, /2000 ms/);
   assert.match(stderr, /twice/);
+  assert.match(stderr, /registry/);
+  assert.match(stderr, /too large/);
   assert.match(stderr, /CLONES_JSCPD_TIMEOUT_MS/);
   assert.equal(calls().length, 2);
 });
@@ -471,6 +473,13 @@ test("an override that is not a positive whole number of milliseconds fails befo
     assert.match(stderr, /positive whole number/);
     assert.equal(calls().length, 0);
   }
+});
+
+test("an invalid override fails even when no changed file needs jscpd", () => {
+  const { status, stderr } = run(["--base", "HEAD"], { env: { ...process.env, CLONES_JSCPD_TIMEOUT_MS: "abc" } });
+
+  assert.equal(status, 1);
+  assert.match(stderr, /CLONES_JSCPD_TIMEOUT_MS must be a positive whole number/);
 });
 
 test("the report lands in the git directory and the working tree stays clean", () => {
