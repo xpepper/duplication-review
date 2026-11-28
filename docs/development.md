@@ -17,7 +17,7 @@ The suite has four files:
 - [tests/evals.test.mjs](../tests/evals.test.mjs) tests the eval runner's parser, table formatting, failure handling, and fixture repos without calling `claude`.
 - [tests/workflow.test.mjs](../tests/workflow.test.mjs) tests [.github/should-run-tests.sh](../.github/should-run-tests.sh), which decides whether CI runs or skips the suite.
 
-CI runs the same command on pull requests and on pushes to `main`, on Node 22 (the minimum supported version) and on the current Node release. When a pull request or push changes only documentation (`docs/**` or root `*.md` files other than `SKILL.md`), each job skips Node setup and the test run and still reports green. See [.github/workflows/test.yml](../.github/workflows/test.yml).
+CI runs the same command on pull requests and on pushes to `main`, on Node 22 (the minimum supported version) and on the current Node release. Before running the suite, CI warms the pinned `jscpd` release in the `npx` cache with a single `npx --yes jscpd@<JSCPD_VERSION> --version` call, because `npm` 10 on Node 22 installs into the `npx` cache without a lock while [tests/cli.test.mjs](../tests/cli.test.mjs) and [tests/evals.test.mjs](../tests/evals.test.mjs) run in parallel. When running the full suite locally on Node 22 with an empty `npx` cache, run that warm-up command once first. When a pull request or push changes only documentation (`docs/**` or root `*.md` files other than `SKILL.md`), each job skips Node setup and the test run and still reports green. See [.github/workflows/test.yml](../.github/workflows/test.yml).
 
 ### Fast feedback while you work
 
