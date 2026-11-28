@@ -244,16 +244,16 @@ test("a branch with nothing changed reports nothing and scans nothing", (t) => {
   t.after(() => git("switch", "--quiet", "change"));
   git("switch", "--quiet", "main");
 
-  const { status, summary } = run();
+  const { status, stderr, summary } = run();
 
-  assert.equal(status, 0);
+  assert.equal(status, 0, stderr);
   assert.deepEqual(summary, emptySummary(0));
 });
 
 test("the summary names the exact jscpd version it ran", () => {
-  const { status, summary } = run();
+  const { status, stderr, summary } = run();
 
-  assert.equal(status, 0);
+  assert.equal(status, 0, stderr);
   assert.match(summary.jscpd, /^\d+\.\d+\.\d+$/);
 });
 
@@ -1165,9 +1165,9 @@ test("it runs when the skill directory is reached through a symlink", (t) => {
   symlinkSync(join(dirname(SCRIPT), ".."), join(links, "skill"));
 
   const linked = join(links, "skill", "scripts", "clones.mjs");
-  const { status, summary } = run(["--base", "HEAD"], { script: linked });
+  const { status, stderr, summary } = run(["--base", "HEAD"], { script: linked });
 
-  assert.equal(status, 0);
+  assert.equal(status, 0, stderr);
   assert.equal(summary.changedFiles, 0);
 });
 
