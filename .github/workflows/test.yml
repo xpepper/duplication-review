@@ -21,8 +21,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          fetch-depth: 0
+      - id: changes
+        env:
+          GITHUB_BEFORE_SHA: ${{ github.event.before }}
+        run: bash .github/should-run-tests.sh || echo "run=true" >> "$GITHUB_OUTPUT"
+      - if: steps.changes.outputs.run != 'false'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node-version }}
-      - run: git --version
-      - run: node --test 'tests/*.test.mjs'
+      - if: steps.changes.outputs.run != 'false'
+        run: git --version
+      - if: steps.changes.outputs.run != 'false'
+        run: node --test 'tests/*.test.mjs'

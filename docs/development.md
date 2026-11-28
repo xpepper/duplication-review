@@ -10,13 +10,14 @@ This page covers running tests, running evals for the stability of the ruling, u
 node --test 'tests/*.test.mjs'
 ```
 
-The suite has three files:
+The suite has four files:
 
 - [tests/clones.test.mjs](../tests/clones.test.mjs) tests the pure functions directly (diff parsing, clone classification, family grouping, and summary assembly).
 - [tests/cli.test.mjs](../tests/cli.test.mjs) runs `scripts/clones.mjs` end to end against a throwaway git repository and fetches `jscpd` through `npx`. It needs network access the first time to populate the `npx` cache.
 - [tests/evals.test.mjs](../tests/evals.test.mjs) tests the eval runner's parser, table formatting, failure handling, and fixture repos without calling `claude`.
+- [tests/workflow.test.mjs](../tests/workflow.test.mjs) tests [.github/should-run-tests.sh](../.github/should-run-tests.sh), which decides whether CI runs or skips the suite.
 
-CI runs the same command on every pull request and on pushes to `main`, on Node 22 (the minimum supported version) and on the current Node release. See [.github/workflows/test.yml](../.github/workflows/test.yml).
+CI runs the same command on pull requests and on pushes to `main`, on Node 22 (the minimum supported version) and on the current Node release. When a pull request or push changes only documentation (`docs/**` or root `*.md` files other than `SKILL.md`), each job skips Node setup and the test run and still reports green. See [.github/workflows/test.yml](../.github/workflows/test.yml).
 
 ### Fast feedback while you work
 
