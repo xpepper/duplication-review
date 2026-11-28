@@ -172,27 +172,24 @@ test("pull_request runs the full suite for code paths, non-docs markdown, and re
     ],
   ];
 
-  for (const [label, changedFiles] of codeCases) {
-    withTempRepo((dir) => {
-      const baseSha = commitFiles(dir, "initial", {
-        "README.md": "# Title\n",
-        "scripts/clones.mjs": "export const x = 1;\n",
-      });
-      git(dir, ["checkout", "-q", "-b", "feature"]);
+  withTempRepo((dir) => {
+    const baseSha = commitFiles(dir, "initial", {
+      "README.md": "# Title\n",
+      "scripts/clones.mjs": "export const x = 1;\n",
+      "scripts/old.mjs": "export const old = 1;\n",
+    });
+
+    for (const [index, [label, changedFiles]] of codeCases.entries()) {
+      git(dir, ["checkout", "-q", "-B", `feature-${index}`, baseSha]);
       const headSha = commitFiles(dir, label, changedFiles);
       checkoutPullRequestMerge(dir, baseSha, headSha);
 
       const res = runDetector(dir, { GITHUB_EVENT_NAME: "pull_request" });
       assert.equal(res.status, 0, label);
       assert.equal(res.output, "run=true", label);
-    });
-  }
+    }
 
-  withTempRepo((dir) => {
-    const baseSha = commitFiles(dir, "initial", {
-      "scripts/old.mjs": "export const x = 1;\n",
-    });
-    git(dir, ["checkout", "-q", "-b", "rename-code-to-docs"]);
+    git(dir, ["checkout", "-q", "-B", "rename-code-to-docs", baseSha]);
     mkdirSync(join(dir, "docs"), { recursive: true });
     git(dir, ["mv", "scripts/old.mjs", "docs/old.md"]);
     git(dir, ["commit", "-q", "-m", "move script into docs"]);
