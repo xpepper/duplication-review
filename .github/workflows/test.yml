@@ -32,5 +32,14 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - if: steps.changes.outputs.run != 'false'
         run: git --version
+      - name: Warm jscpd in npx cache
+        if: steps.changes.outputs.run != 'false'
+        # Populate the npx cache before `node --test` starts test files in
+        # parallel: npm 10 (bundled with Node 22) installs into ~/.npm/_npx
+        # without a lock, so tests/cli.test.mjs and tests/evals.test.mjs
+        # race on a cold cache.
+        run: |
+          version=$(node --input-type=module -e 'import { JSCPD_VERSION } from "./scripts/clones.mjs"; console.log(JSCPD_VERSION)')
+          npx --yes "jscpd@${version}" --version
       - if: steps.changes.outputs.run != 'false'
         run: node --test 'tests/*.test.mjs'
