@@ -350,11 +350,39 @@ function changedRanges(root, base) {
   return changed;
 }
 
+const TIMEOUT_ENV = "CLONES_JSCPD_TIMEOUT_MS";
+const DEFAULT_TIMEOUT_MS = 60000;
+
+function jscpdTimeout() {
+  const value = process.env[TIMEOUT_ENV];
+  if (value === undefined) return DEFAULT_TIMEOUT_MS;
+  if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    throw new Failure(`${TIMEOUT_ENV} must be a positive whole number of milliseconds, not '${value}'.`);
+  }
+  return Number(value);
+}
+
 function jscpd(root, args) {
-  const run = spawnSync("npx", ["--yes", JSCPD, ...args, "--silent"], {
-    cwd: root,
-    encoding: "utf8",
-  });
+  const timeout = jscpdTimeout();
+  const attempt = () =>
+    spawnSync("npx", ["--yes", JSCPD, ...args, "--silent"], {
+      cwd: root,
+      encoding: "utf8",
+      timeout,
+    });
+  const timedOut = (run) => run.error?.code === "ETIMEDOUT";
+  // npm 12 revalidates the package with the registry on every npx call, and
+  // one stalled connection would hang the review forever. A stall usually
+  // clears on a fresh attempt, so a run that times out is tried once more.
+  let run = attempt();
+  if (timedOut(run)) run = attempt();
+  if (timedOut(run)) {
+    throw new Failure(
+      `npx did not finish running ${JSCPD} within ${timeout} ms, tried twice. ` +
+        "Either npx stalled on its registry check, or the repository is too large " +
+        `to scan in that time. To allow more time, set ${TIMEOUT_ENV}.`,
+    );
+  }
   if (run.error) throw new Failure(`Could not run npx: ${run.error.message}`);
   // jscpd 5.4.3 exits non-zero whenever it prints "Error:". The pattern check
   // is kept as a guard in case another version prints it and exits 0.
@@ -561,6 +589,8 @@ function withConfigSource(discovered, configArgs, run) {
 }
 
 export function review({ cwd = process.cwd(), base: requested } = {}) {
+  // Checked up front, so a bad value fails even a review that runs no jscpd.
+  jscpdTimeout();
   const root = tryGit(cwd, "rev-parse", "--show-toplevel");
   if (!root) throw new Failure("Not inside a git repository.");
 

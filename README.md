@@ -28,6 +28,8 @@ Both installers pull from `main`.
 
 Requires `git`, Node 22 or later (`node`, `npx`), and `gh` when reviewing a pull request by number.
 
+Each `jscpd` run may take up to 60 seconds and is retried once if it times out. For a repository so large that one scan needs longer, set `CLONES_JSCPD_TIMEOUT_MS` to the limit in milliseconds.
+
 ## Usage
 
 Run `/duplication-review` in an interactive Claude Code or Copilot CLI session. The skill runs only when you invoke it explicitly (`disable-model-invocation: true`). Non-interactive `copilot -p` cannot run it, because that mode does not expand slash commands.
