@@ -350,16 +350,14 @@ function changedRanges(root, base) {
   return changed;
 }
 
-const TIMEOUT_VARIABLE = "CLONES_JSCPD_TIMEOUT_MS";
+const TIMEOUT_ENV = "CLONES_JSCPD_TIMEOUT_MS";
+const DEFAULT_TIMEOUT_MS = 60000;
 
-// npx checks the registry on every call, and one stalled connection would hang
-// the review forever. A stall clears on a fresh attempt, so a run that times
-// out is tried once more with the same limit.
 function jscpdTimeout() {
-  const value = process.env[TIMEOUT_VARIABLE];
-  if (value === undefined) return 60000;
-  if (!/^[1-9]\d*$/.test(value)) {
-    throw new Failure(`${TIMEOUT_VARIABLE} must be a positive whole number of milliseconds, not '${value}'.`);
+  const value = process.env[TIMEOUT_ENV];
+  if (value === undefined) return DEFAULT_TIMEOUT_MS;
+  if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    throw new Failure(`${TIMEOUT_ENV} must be a positive whole number of milliseconds, not '${value}'.`);
   }
   return Number(value);
 }
@@ -373,13 +371,16 @@ function jscpd(root, args) {
       timeout,
     });
   const timedOut = (run) => run.error?.code === "ETIMEDOUT";
+  // npm 12 revalidates the package with the registry on every npx call, and
+  // one stalled connection would hang the review forever. A stall usually
+  // clears on a fresh attempt, so a run that times out is tried once more.
   let run = attempt();
   if (timedOut(run)) run = attempt();
   if (timedOut(run)) {
     throw new Failure(
       `npx did not finish running ${JSCPD} within ${timeout} ms, tried twice. ` +
         "Either npx stalled on its registry check, or the repository is too large " +
-        `to scan in that time. To allow more time, set ${TIMEOUT_VARIABLE}.`,
+        `to scan in that time. To allow more time, set ${TIMEOUT_ENV}.`,
     );
   }
   if (run.error) throw new Failure(`Could not run npx: ${run.error.message}`);

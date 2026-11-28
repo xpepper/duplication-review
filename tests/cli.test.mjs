@@ -329,9 +329,9 @@ const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 const args = process.argv.slice(2);
 const config = JSON.parse(process.env.NPX_STUB_CONFIG);
-const earlier = fs.existsSync(process.env.NPX_LOG) ? fs.readFileSync(process.env.NPX_LOG, "utf8").split("\\n").length - 1 : 0;
+const earlierCalls = fs.existsSync(process.env.NPX_LOG) ? fs.readFileSync(process.env.NPX_LOG, "utf8").split("\\n").length - 1 : 0;
 fs.appendFileSync(process.env.NPX_LOG, JSON.stringify(args) + "\\n");
-if (earlier < (config.stallCalls ?? 0)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, config.stallMs);
+if (earlierCalls < (config.stallCalls ?? 0)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, config.stallMs);
 const answer = (stdout, stderr, status) => {
   process.stdout.write(stdout);
   process.stderr.write(stderr);
@@ -429,24 +429,25 @@ test("a failure of jscpd --list does not blame the repository's config", (t) => 
 test("a jscpd run that times out twice fails with a message that names the override", (t) => {
   const { env, calls } = npxSpy(t, { stallCalls: 2, stallMs: 5000 });
 
-  const { status, stderr } = run([], { env: { ...env, CLONES_JSCPD_TIMEOUT_MS: "300" } });
+  const { status, stderr } = run([], { env: { ...env, CLONES_JSCPD_TIMEOUT_MS: "2000" } });
 
   assert.equal(status, 1);
   assert.match(stderr, /npx/);
   assert.match(stderr, /jscpd/);
-  assert.match(stderr, /300 ms/);
+  assert.match(stderr, /2000 ms/);
   assert.match(stderr, /twice/);
   assert.match(stderr, /CLONES_JSCPD_TIMEOUT_MS/);
   assert.equal(calls().length, 2);
 });
 
 test("a jscpd run that times out once is retried and the review completes", (t) => {
-  const { env, calls } = npxSpy(t, { stallCalls: 1, stallMs: 5000 });
+  const { env, calls } = npxSpy(t, { stallCalls: 1, stallMs: 5000, probedFormats: [] });
 
-  const { status, stderr, summary } = run([], { env: { ...env, CLONES_JSCPD_TIMEOUT_MS: "3000" } });
+  const { status, stderr, summary } = run([], { env: { ...env, CLONES_JSCPD_TIMEOUT_MS: "2000" } });
 
   assert.equal(status, 0, stderr);
-  assert.deepEqual(summary, run().summary);
+  assert.deepEqual(summary, emptySummary(1));
+  assert.equal(calls().length, 2);
   assert.deepEqual(calls()[1], calls()[0], "the timed-out run is repeated with the same arguments");
 });
 
@@ -460,7 +461,7 @@ test("a jscpd failure that is not a timeout is not retried", (t) => {
 });
 
 test("an override that is not a positive whole number of milliseconds fails before jscpd runs", (t) => {
-  for (const value of ["abc", "0", "-5", "1.5", ""]) {
+  for (const value of ["abc", "0", "-5", "1.5", "", "99999999999999999999"]) {
     const { env, calls } = npxSpy(t);
 
     const { status, stderr } = run([], { env: { ...env, CLONES_JSCPD_TIMEOUT_MS: value } });
