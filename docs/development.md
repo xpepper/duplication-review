@@ -76,3 +76,4 @@ Every pull request that changes the skill bumps `metadata.version` according to 
 | `feat` | Minor |
 | `fix` or `perf` | Patch |
 | Docs, tests, or CI only | No bump |
+
