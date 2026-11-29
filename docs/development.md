@@ -10,21 +10,26 @@ This page covers running tests, running evals for the stability of the ruling, u
 node --test 'tests/*.test.mjs'
 ```
 
-The suite has four files:
+The suite has seven test files:
 
 - [tests/clones.test.mjs](../tests/clones.test.mjs) tests the pure functions directly (diff parsing, clone classification, family grouping, and summary assembly).
-- [tests/cli.test.mjs](../tests/cli.test.mjs) runs `scripts/clones.mjs` end to end against a throwaway git repository and fetches `jscpd` through `npx`. It needs network access the first time to populate the `npx` cache.
+- [tests/cli.test.mjs](../tests/cli.test.mjs) tests scans, summaries, clone origins, and CLI errors end to end.
+- [tests/cli-config.test.mjs](../tests/cli-config.test.mjs) tests config discovery, thresholds, exit-code gates, and invalid configs.
+- [tests/cli-config-modes.test.mjs](../tests/cli-config-modes.test.mjs) tests settings for scan modes, report names, and history.
+- [tests/cli-config-normalization.test.mjs](../tests/cli-config-normalization.test.mjs) tests normalization and gap settings.
 - [tests/evals.test.mjs](../tests/evals.test.mjs) tests the eval runner's parser, table formatting, failure handling, and fixture repos without calling `claude`.
 - [tests/workflow.test.mjs](../tests/workflow.test.mjs) tests [.github/should-run-tests.sh](../.github/should-run-tests.sh), which decides whether CI runs or skips the suite.
 
-CI runs the same command on pull requests and on pushes to `main`, on Node 22 (the minimum supported version) and on the current Node release. Before running the suite, CI warms the pinned `jscpd` release in the `npx` cache with a single `npx --yes jscpd@<JSCPD_VERSION> --version` call, because `npm` 10 on Node 22 installs into the `npx` cache without a lock while [tests/cli.test.mjs](../tests/cli.test.mjs) and [tests/evals.test.mjs](../tests/evals.test.mjs) run in parallel. When running the full suite locally on Node 22 with an empty `npx` cache, run that warm-up command once first. When a pull request or push changes only documentation (`docs/**` or root `*.md` files other than `SKILL.md`), each job skips Node setup and the test run and still reports green. See [.github/workflows/test.yml](../.github/workflows/test.yml).
+Each CLI test file creates and cleans up its own throwaway git repository using [tests/cli-fixture.mjs](../tests/cli-fixture.mjs). These tests fetch `jscpd` through `npx`, which needs network access the first time to populate its cache.
+
+CI runs the same command on pull requests and on pushes to `main`, on Node 22 (the minimum supported version) and on the current Node release. Before running the suite, CI warms the pinned `jscpd` release in the `npx` cache with a single `npx --yes jscpd@<JSCPD_VERSION> --version` call, because `npm` 10 on Node 22 installs into the `npx` cache without a lock while the CLI and eval tests run in parallel. When running the full suite locally on Node 22 with an empty `npx` cache, run that warm-up command once first. When a pull request or push changes only documentation (`docs/**` or root `*.md` files other than `SKILL.md`), each job skips Node setup and the test run and still reports green. See [.github/workflows/test.yml](../.github/workflows/test.yml).
 
 ### Fast feedback while you work
 
-The full suite takes a few minutes, and almost all of that time goes to `tests/cli.test.mjs`, because most of its tests run `jscpd`. While you change the script, run the smallest set of tests that covers the change, and run the full suite before you commit:
+The CLI tests run `jscpd` and take longer than the pure-function tests. While you change the script, run the smallest set of tests that covers the change, and run the full suite before you commit:
 
 - `node --test tests/clones.test.mjs` runs the pure-function tests in under a second. It also fails on a syntax error in `scripts/clones.mjs`, because it imports the script.
-- `node --test --test-name-pattern '<part of a test name>' tests/cli.test.mjs` reruns only the end-to-end tests whose names match. The fixture repository is still built first, so a single test takes a few seconds.
+- `node --test --test-name-pattern '<part of a test name>' 'tests/cli*.test.mjs'` reruns matching end-to-end tests across the CLI files. Each matching file builds its fixture repository first, so a single test takes a few seconds.
 - `node --test 'tests/*.test.mjs'` runs the full suite, as CI does.
 
 ## Running evals
