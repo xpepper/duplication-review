@@ -14,6 +14,8 @@ allowed-tools: Bash(git *) Bash(gh pr view *) Bash(node ${CLAUDE_SKILL_DIR}/scri
 
 Duplicated code is often a hint of a missing abstraction. Find the clones a change is involved in, then ask of each group: what element, had it existed, would have made this change easy?
 
+The user starts this skill by typing `/duplication-review`. If you are reading this and the user did not type that command, for example because the Skill tool refused to run it, ask the user to type `/duplication-review` and do not carry out these steps yourself.
+
 ## Steps
 
 1. **Check out the change.** jscpd reads what is on disk, so the checkout must be the change under review. Given a PR number, compare its `headRefName` from `gh pr view <n> --json headRefName,baseRefName` with the current branch; if they differ, ask before checking it out.
