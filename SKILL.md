@@ -1,20 +1,17 @@
 ---
 name: duplication-review
-description: Clone evidence for a change. Use when reviewing a diff, PR or branch for missing abstractions, copy/paste, duplicated setup or "should this be extracted"; also when asked to run jscpd or a copy/paste detector.
+description: Clone evidence for a change. Use when the user, or a skill or instruction they are running, asks for a duplication review, a copy/paste check or jscpd, or asks about missing abstractions, duplicated setup or "should this be extracted". Not for a general code review.
 license: MIT
-disable-model-invocation: true
 compatibility: Needs git and Node 22 or later (node, npx) to run the bundled script and jscpd; gh when given a PR number.
 metadata:
   author: Pietro Di Bello
-  version: "2.1.1"
+  version: "2.2.0"
 allowed-tools: Bash(git *) Bash(gh pr view *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/clones.mjs) Bash(node ${CLAUDE_SKILL_DIR}/scripts/clones.mjs *) Read
 ---
 
 # Duplication review
 
 Duplicated code is often a hint of a missing abstraction. Find the clones a change is involved in, then ask of each group: what element, had it existed, would have made this change easy?
-
-The user starts this skill by typing `/duplication-review`. If you are reading this and the user did not type that command, for example because the Skill tool refused to run it, ask the user to type `/duplication-review` and do not carry out these steps yourself.
 
 ## Steps
 

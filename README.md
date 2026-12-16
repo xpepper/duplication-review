@@ -32,7 +32,15 @@ Each `jscpd` run may take up to 60 seconds and is retried once if it times out. 
 
 ## Usage
 
-Run `/duplication-review` in an interactive Claude Code or Copilot CLI session. The skill runs only when you invoke it explicitly (`disable-model-invocation: true`). If an agent cannot invoke the skill for you, it should ask you to type `/duplication-review` and should not carry out the steps itself. Non-interactive `copilot -p` cannot run it, because that mode does not expand slash commands.
+Run `/duplication-review` in Claude Code or Copilot CLI, including the non-interactive `claude -p` and `copilot -p`.
+
+You can also ask for it in plain words ("is there any copy/paste in this branch?") or as part of another request, for example `/code-review main. Also, run a /duplication-review`. The description tells agents to leave the skill out of a general code review, but an agent decides from the wording, so it may occasionally start the skill when you did not ask for it.
+
+To make the skill manual-only in Claude Code, add this to your `settings.json`. Agents can then no longer start it, and typing `/duplication-review` still works:
+
+```json
+{ "skillOverrides": { "duplication-review": "user-invocable-only" } }
+```
 
 Point it at uncommitted edits, a local branch, or a pull request number. For a pull request, the agent asks before checking out the PR branch and compares against its base branch.
 
