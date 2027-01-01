@@ -26,10 +26,22 @@ CI runs the same command on pull requests and on pushes to `main`, on Node 22 (t
 
 ### Fast feedback while you work
 
-The CLI tests run `jscpd` and take longer than the pure-function tests. While you change the script, run the smallest set of tests that covers the change, and run the full suite before you commit:
+The CLI tests run `jscpd` and take longer than the pure-function tests. While you change `scripts/clones.mjs` or `evals/run.mjs`, run the smallest set of tests that covers the change, and run the full suite before you commit:
 
 - `node --test tests/clones.test.mjs` runs the pure-function tests in under a second. It also fails on a syntax error in `scripts/clones.mjs`, because it imports the script.
 - `node --test --test-name-pattern '<part of a test name>' 'tests/cli*.test.mjs'` reruns matching end-to-end tests across the CLI files. Each matching file builds its fixture repository first, so a single test takes a few seconds.
+- `node --test tests/evals.test.mjs` tests the eval runner, including the one
+  `jscpd`-backed fixture validation; with a warm cache it is much faster than
+  the full suite. To work on the runner's unit and fake-CLI tests without
+  invoking `jscpd`, filter by part of a test name, for example:
+
+  ```bash
+  node --test --test-name-pattern 'parseRulings|classifyRun|runEvals|CLI prints' tests/evals.test.mjs
+  ```
+
+  These are ordinary tests, not the stability evals below: neither command
+  calls the real `claude` CLI or needs an account.
+
 - `node --test 'tests/*.test.mjs'` runs the full suite, as CI does.
 
 ## Running evals
